@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="Fix my week social share banner">
+  <rect width="1200" height="630" fill="#FAFAF7"/>
+
+  <g transform="translate(72, 72) scale(0.8125)">
+    <rect width="64" height="64" rx="14" fill="#0F766E"/>
+    <rect x="8" y="34" width="9" height="15" rx="2.5" fill="#FAFAF7"/>
+    <rect x="21" y="34" width="9" height="15" rx="2.5" fill="none" stroke="#FAFAF7" stroke-width="2" stroke-dasharray="3 2.2" stroke-opacity="0.7"/>
+    <rect x="34" y="34" width="9" height="15" rx="2.5" fill="#FAFAF7"/>
+    <rect x="47" y="34" width="9" height="15" rx="2.5" fill="#FAFAF7"/>
+    <path d="M25.5 30 C25.5 13, 51.5 13, 51.5 27" fill="none" stroke="#FAFAF7" stroke-width="2.75" stroke-linecap="round"/>
+    <path d="M47.5 24.5 L51.5 29.5 L55.5 24.5" fill="none" stroke="#FAFAF7" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="140" y="107" fill="#1C1917" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="24" font-weight="700" letter-spacing="-0.02em">Fix my week</text>
+
+  <text x="72" y="236" fill="#1C1917" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="56" font-weight="800" letter-spacing="-0.03em">Fell behind</text>
+  <text x="72" y="302" fill="#1C1917" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="56" font-weight="800" letter-spacing="-0.03em">on your goal?</text>
+
+  <text x="72" y="370" fill="#1C1917" fill-opacity="0.8" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="25" font-weight="400">This agent rebuilds your week,</text>
+  <text x="72" y="406" fill="#1C1917" fill-opacity="0.8" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="25" font-weight="400">and you just tap approve.</text>
+
+  <rect x="632" y="72" width="496" height="486" rx="20" fill="#FAFAF7" stroke="#1C1917" stroke-opacity="0.14" stroke-width="1.5"/>
+
+  <text x="664" y="116" fill="#1C1917" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="700">This week</text>
+  <rect x="944" y="93" width="152" height="32" rx="16" fill="#4338CA"/>
+  <text x="1020" y="114" text-anchor="middle" fill="#FAFAF7" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600">1 session moved</text>
+
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#1C1917" fill-opacity="0.65" text-anchor="middle">
+    <text x="702" y="164">Mon</text>
+    <text x="791" y="164">Tue</text>
+    <text x="880" y="164">Wed</text>
+    <text x="969" y="164">Thu</text>
+    <text x="1058" y="164">Fri</text>
+  </g>
+
+  <g fill="#1C1917" fill-opacity="0.03" stroke="#1C1917" stroke-opacity="0.08" stroke-width="1">
+    <rect x="664" y="180" width="76" height="246" rx="10"/>
+    <rect x="753" y="180" width="76" height="246" rx="10"/>
+    <rect x="842" y="180" width="76" height="246" rx="10"/>
+    <rect x="931" y="180" width="76" height="246" rx="10"/>
+    <rect x="1020" y="180" width="76" height="246" rx="10"/>
+  </g>
+
+  <rect x="672" y="200" width="60" height="58" rx="8" fill="#0F766E"/>
+  <rect x="682" y="216" width="28" height="6" rx="3" fill="#FAFAF7" fill-opacity="0.9"/>
+  <rect x="682" y="230" width="40" height="5" rx="2.5" fill="#FAFAF7" fill-opacity="0.55"/>
+
+  <rect x="761" y="254" width="60" height="58" rx="8" fill="none" stroke="#B45309" stroke-width="2.25" stroke-dasharray="5 4"/>
+  <rect x="771" y="274" width="26" height="6" rx="3" fill="#B45309" fill-opacity="0.45"/>
+  <rect x="771" y="288" width="38" height="5" rx="2.5" fill="#B45309" fill-opacity="0.3"/>
+
+  <rect x="850" y="310" width="60" height="58" rx="8" fill="#0F766E"/>
+  <rect x="860" y="326" width="28" height="6" rx="3" fill="#FAFAF7" fill-opacity="0.9"/>
+  <rect x="860" y="340" width="40" height="5" rx="2.5" fill="#FAFAF7" fill-opacity="0.55"/>
+
+  <rect x="939" y="254" width="60" height="58" rx="8" fill="#4338CA"/>
+  <rect x="949" y="270" width="28" height="6" rx="3" fill="#FAFAF7" fill-opacity="0.95"/>
+  <rect x="949" y="284" width="40" height="5" rx="2.5" fill="#FAFAF7" fill-opacity="0.65"/>
+
+  <rect x="1028" y="200" width="60" height="58" rx="8" fill="#0F766E"/>
+  <rect x="1038" y="216" width="28" height="6" rx="3" fill="#FAFAF7" fill-opacity="0.9"/>
+  <rect x="1038" y="230" width="40" height="5" rx="2.5" fill="#FAFAF7" fill-opacity="0.55"/>
+
+  <path d="M791 244 C791 186, 969 186, 969 240" fill="none" stroke="#B45309" stroke-width="3" stroke-linecap="round"/>
+  <path d="M961 233 L969 243 L977 233" fill="none" stroke="#B45309" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <line x1="664" y1="448" x2="1096" y2="448" stroke="#1C1917" stroke-opacity="0.1" stroke-width="1"/>
+  <text x="664" y="497" fill="#1C1917" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="600">Goal stays on track</text>
+
+  <rect x="948" y="466" width="148" height="48" rx="12" fill="#15803D"/>
+  <path d="M976 490 L982 496 L993 484" fill="none" stroke="#FAFAF7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="1004" y="496" fill="#FAFAF7" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="700">Approve</text>
+</svg>
