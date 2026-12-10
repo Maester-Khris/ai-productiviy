@@ -1,4 +1,4 @@
-// In-memory stand-in for the backend, used when VITE_API_URL is unset.
+// In-memory stand-in for the backend, used in dev when VITE_API_URL is unset.
 import type { Change, SessionEvent, State } from "../../shared/types";
 import { type Api, ApiError, guest } from "./api";
 
