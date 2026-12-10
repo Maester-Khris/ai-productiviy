@@ -21,6 +21,7 @@ export function App() {
   const [message, setMessage] = useState<string | null>(null);
   const [movedIds, setMovedIds] = useState(NOTHING_MOVED);
   const [sheetOpen, setSheetOpen] = useState(true);
+  const [capped, setCapped] = useState(false);
 
   const fail = useCallback((cause: unknown) => {
     if (isGone(cause)) {
@@ -53,6 +54,7 @@ export function App() {
       await action();
     } catch (cause) {
       fail(cause);
+      if (cause instanceof ApiError && cause.status === 429) setCapped(true);
       // 409: the proposal changed under us, so show what the server has now.
       if (cause instanceof ApiError && cause.status === 409) await api.getState().then(setState).catch(fail);
     } finally {
@@ -68,6 +70,7 @@ export function App() {
       guest.set(guestId);
       setMessage(null);
       setMovedIds(NOTHING_MOVED);
+      setCapped(false);
       setState(next);
       window.scrollTo(0, 0);
     } catch (cause) {
@@ -109,7 +112,7 @@ export function App() {
       if (first) {
         document
           .querySelector(`[data-id="${CSS.escape(first)}"]`)
-          ?.scrollIntoView({ block: "center", behavior: reducedMotion() ? "auto" : "smooth" });
+          ?.scrollIntoView({ block: "start", behavior: reducedMotion() ? "auto" : "smooth" });
         await new Promise((resolve) => setTimeout(resolve, 500));
       }
       setMovedIds(new Set(proposal.changes.map((c) => c.event_id)));
@@ -153,6 +156,9 @@ export function App() {
       message={message}
       movedIds={movedIds}
       sheetOpen={sheetOpen}
+      capped={capped}
+      starting={starting}
+      onRestart={tryIt}
       onToggle={toggle}
       onCheckIn={checkIn}
       onDecide={decide}

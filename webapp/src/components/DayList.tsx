@@ -53,18 +53,18 @@ export function DayList({ events, movedIds, disabled, onToggle }: Props) {
               if (el) rows.current.set(e.id, el);
               else rows.current.delete(e.id);
             }}
-            className={`relative flex items-center gap-3 rounded-2xl border-2 p-3 shadow-sm ${
+            className={`relative flex scroll-mt-28 items-center gap-3 rounded-2xl border-2 p-3 shadow-sm ${
               moved ? "border-agent bg-agent-bg" : missed ? "border-missed bg-amber-50" : "border-stone-200 bg-white"
             }`}
           >
             <div className="w-11 shrink-0 text-center" aria-current={isToday(e.startsAt) ? "date" : undefined}>
-              <div className={`text-xs font-semibold uppercase ${isToday(e.startsAt) ? "text-primary" : "text-stone-500"}`}>
+              <div className={`text-xs font-semibold uppercase ${isToday(e.startsAt) ? "text-primary" : "text-stone-600"}`}>
                 {isToday(e.startsAt) ? "Today" : weekday(e.startsAt)}
               </div>
               <div className="text-xl leading-tight font-bold">{dayOfMonth(e.startsAt)}</div>
             </div>
             <div className="min-w-0 flex-1">
-              <div className={`font-semibold ${done ? "text-stone-500 line-through" : ""}`}>{e.title}</div>
+              <div className={`font-semibold ${done ? "text-stone-600 line-through" : ""}`}>{e.title}</div>
               <div className="text-sm text-stone-600">
                 {time(e.startsAt)}
                 {missed && <span className="font-bold text-missed"> · Missed</span>}
