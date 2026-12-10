@@ -1,12 +1,15 @@
 import logging
 import os
-from collections.abc import AsyncIterator
+from collections import deque
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from datetime import datetime, time, timedelta
+from threading import Lock
+from time import monotonic
 from uuid import UUID
 
 import psycopg
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 import agent
@@ -26,6 +29,38 @@ log = logging.getLogger(__name__)
 
 RUNS_PER_GUEST = 5
 RUNS_PER_DAY = int(os.environ.get("DAILY_RUN_CAP", "200"))
+RATE_LIMIT_MAX = 60
+RATE_LIMIT_WINDOW = 600.0
+
+_rate_hits: dict[tuple[str, str], deque[float]] = {}
+_rate_lock = Lock()
+
+
+def client_ip(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for", "")
+    parts = [p.strip() for p in forwarded.split(",") if p.strip()]
+    if parts:
+        return parts[-1]
+    return request.client.host if request.client else "unknown"
+
+
+def rate_limit(bucket: str) -> Callable[[Request], None]:
+    def _check(request: Request) -> None:
+        now = monotonic()
+        cutoff = now - RATE_LIMIT_WINDOW
+        key = (bucket, client_ip(request))
+        with _rate_lock:
+            if len(_rate_hits) > 1000:
+                for k in [k for k, v in _rate_hits.items() if not v or v[-1] <= cutoff]:
+                    del _rate_hits[k]
+            hits = _rate_hits.setdefault(key, deque())
+            while hits and hits[0] <= cutoff:
+                hits.popleft()
+            if len(hits) >= RATE_LIMIT_MAX:
+                raise HTTPException(429, "Too many requests. Please try again later.")
+            hits.append(now)
+
+    return _check
 
 
 @asynccontextmanager
@@ -68,7 +103,7 @@ def demo_sessions(now: datetime) -> list[tuple[str, datetime, str]]:
     return sessions + [(title, at(d), "planned") for d, title in ahead]
 
 
-@app.post("/api/try")
+@app.post("/api/try", dependencies=[Depends(rate_limit("try"))])
 def try_it() -> TryResponse:
     now = datetime.now(TZ)
     with db.pool.connection() as conn, conn.transaction():
@@ -131,7 +166,7 @@ def finish_run(run_id: UUID, outcome: str) -> None:
         conn.execute("update agent_runs set outcome = %s where id = %s", (outcome[:500], run_id))
 
 
-@app.post("/api/checkin")
+@app.post("/api/checkin", dependencies=[Depends(rate_limit("checkin"))])
 def checkin(owner: Owner = Depends(current_owner)) -> MessageResponse:
     run_id = reserve_run(owner)
     try:
@@ -144,17 +179,31 @@ def checkin(owner: Owner = Depends(current_owner)) -> MessageResponse:
     return MessageResponse(message=message, **load_state(owner.goal_id).model_dump())
 
 
+def is_stale(changes: list[dict[str, str]], now: datetime) -> bool:
+    for change in changes:
+        to = datetime.fromisoformat(change["to"])
+        to = to.replace(tzinfo=TZ) if to.tzinfo is None else to.astimezone(TZ)
+        if to <= now:
+            return True
+    return False
+
+
 @app.post("/api/proposals/{proposal_id}")
 def decide_proposal(
     proposal_id: UUID, body: ProposalAction, owner: Owner = Depends(current_owner)
 ) -> State:
     with db.pool.connection() as conn:
-        found = conn.execute(
-            "select 1 from proposals where id = %s and goal_id = %s", (proposal_id, owner.goal_id)
+        proposal = conn.execute(
+            "select status, changes from proposals where id = %s and goal_id = %s",
+            (proposal_id, owner.goal_id),
         ).fetchone()
-        if found is None:
+        if proposal is None:
             raise HTTPException(404, "proposal not found")
         if body.action == "approve":
+            if proposal["status"] != "pending":
+                raise HTTPException(409, "proposal is not pending")
+            if is_stale(proposal["changes"], datetime.now(TZ)):
+                raise HTTPException(409, "proposal has expired")
             try:
                 conn.execute("select approve_proposal(%s)", (proposal_id,))
             except psycopg.errors.RaiseException:
