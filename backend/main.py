@@ -1,3 +1,4 @@
+import logging
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -7,15 +8,22 @@ from uuid import UUID
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
+import agent
 import db
 from core import (
     TZ,
+    MessageResponse,
     Owner,
     State,
     TryResponse,
     current_owner,
     load_state,
 )
+
+log = logging.getLogger(__name__)
+
+RUNS_PER_GUEST = 5
+RUNS_PER_DAY = int(os.environ.get("DAILY_RUN_CAP", "200"))
 
 
 @asynccontextmanager
@@ -94,3 +102,41 @@ def check_event(event_id: UUID, owner: Owner = Depends(current_owner)) -> State:
     if row is None:
         raise HTTPException(404, "session not found")
     return load_state(owner.goal_id)
+
+
+def reserve_run(owner: Owner) -> UUID:
+    """Count and record the run under one lock, so parallel requests cannot pass the caps."""
+    with db.pool.connection() as conn, conn.transaction():
+        conn.execute("select pg_advisory_xact_lock(hashtext('agent_runs'))")
+        counts = conn.execute(
+            """select count(*) filter (where g.profile_id = %s) as mine,
+                      count(*) filter (where r.created_at > now() - interval '1 day') as today
+                 from agent_runs r join goals g on g.id = r.goal_id""",
+            (owner.profile_id,),
+        ).fetchone()
+        if counts["mine"] >= RUNS_PER_GUEST:
+            raise HTTPException(429, "You have used all your check-ins.")
+        if counts["today"] >= RUNS_PER_DAY:
+            raise HTTPException(429, "The demo has reached today's limit. Try again tomorrow.")
+        return conn.execute(
+            "insert into agent_runs (goal_id, trigger) values (%s, 'checkin') returning id",
+            (owner.goal_id,),
+        ).fetchone()["id"]
+
+
+def finish_run(run_id: UUID, outcome: str) -> None:
+    with db.pool.connection() as conn:
+        conn.execute("update agent_runs set outcome = %s where id = %s", (outcome[:500], run_id))
+
+
+@app.post("/api/checkin")
+def checkin(owner: Owner = Depends(current_owner)) -> MessageResponse:
+    run_id = reserve_run(owner)
+    try:
+        message = agent.run_checkin(owner.goal_id)
+    except Exception as e:
+        log.exception("check-in failed")
+        finish_run(run_id, f"error: {type(e).__name__}")
+        raise HTTPException(502, "The agent could not finish. Please try again.") from None
+    finish_run(run_id, message)
+    return MessageResponse(message=message, **load_state(owner.goal_id).model_dump())
