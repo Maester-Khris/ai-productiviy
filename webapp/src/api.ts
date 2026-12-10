@@ -68,5 +68,6 @@ function createHttpApi(baseUrl: string): Api {
 
 const baseUrl = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/+$/, "");
 
-// The mock is for local dev only: a production build without a URL must fail visibly.
-export const api: Api = import.meta.env.DEV && !baseUrl ? createMockApi() : createHttpApi(baseUrl ?? "");
+// Mock only in dev or in an explicit static build: a production build without a URL must fail visibly.
+const useMock = !baseUrl && (import.meta.env.DEV || import.meta.env.VITE_USE_MOCK === "true");
+export const api: Api = useMock ? createMockApi() : createHttpApi(baseUrl ?? "");
