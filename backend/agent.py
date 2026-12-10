@@ -163,7 +163,12 @@ def build_tools(goal_id: UUID) -> list[BaseTool]:
 
 
 def get_model() -> BaseChatModel:
-    return ChatOpenAI(model=os.environ.get("MODEL") or "gpt-4o-mini", timeout=30, max_retries=1)
+    return ChatOpenAI(
+        model=os.environ.get("MODEL") or "gpt-4o-mini",
+        timeout=30,
+        max_retries=1,
+        max_tokens=800,
+    )
 
 
 def usable_history(messages: list[AnyMessage]) -> list[AnyMessage]:
@@ -221,4 +226,5 @@ def run_checkin(goal_id: UUID) -> str:
         except Exception:
             log.exception("could not delete thread")
         raise
-    return str(result["messages"][-1].text)
+    reply = str(result["messages"][-1].text).strip()
+    return reply or "I couldn't build a plan this time. Please try again."
