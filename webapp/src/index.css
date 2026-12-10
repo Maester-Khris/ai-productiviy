@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #fafaf7;
+  --color-ink: #1c1917;
+  --color-primary: #0f766e;
+  --color-done: #15803d;
+  --color-missed: #b45309;
+  --color-agent-bg: #eef2ff;
+  --color-agent: #4338ca;
+}
+
+body {
+  @apply bg-bg text-ink antialiased;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-agent);
+  outline-offset: 2px;
+}
+
+dialog.sheet {
+  margin: auto auto 0;
+  width: 100%;
+  max-width: 28rem;
+  max-height: 88dvh;
+}
+
+dialog.sheet[open] {
+  display: flex;
+  animation: sheet-up 0.28s ease-out;
+}
+
+dialog.sheet::backdrop {
+  background: rgb(28 25 23 / 0.45);
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.sheet[open] {
+    animation: none;
+  }
+}
