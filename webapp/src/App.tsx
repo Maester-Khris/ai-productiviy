@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import type { ProposalAction, State } from "../../shared/types";
 import { api, ApiError, guest } from "./api";
-import { type Busy, type ChatMessage, Dashboard } from "./components/Dashboard";
+import type { Busy, ChatMessage } from "./components/AgentChat";
+import { Dashboard } from "./components/Dashboard";
 import { reducedMotion } from "./components/DayList";
 import { Landing } from "./components/Landing";
 
@@ -24,13 +25,7 @@ function titlesById(state: State): Record<string, string> {
 }
 
 function initialMessages(state: State): ChatMessage[] {
-  const list: ChatMessage[] = [
-    {
-      id: msgId("agent"),
-      kind: "agent",
-      text: `I'm watching "${state.goal.title}". Run an agent check-in anytime — nothing changes until you approve.`,
-    },
-  ];
+  const list: ChatMessage[] = [];
   if (state.proposal) {
     list.push({
       id: msgId("proposal"),
