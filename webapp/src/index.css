@@ -45,8 +45,26 @@ dialog.sheet::backdrop {
   }
 }
 
+@keyframes preview-nudge {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+.preview-moved {
+  animation: preview-nudge 3.2s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   dialog.sheet[open] {
+    animation: none;
+  }
+
+  .preview-moved {
     animation: none;
   }
 }

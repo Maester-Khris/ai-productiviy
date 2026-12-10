@@ -1,16 +1,47 @@
 import { useCallback, useEffect, useState } from "react";
 import type { ProposalAction, State } from "../../shared/types";
 import { api, ApiError, guest } from "./api";
+import { type Busy, type ChatMessage, Dashboard } from "./components/Dashboard";
 import { reducedMotion } from "./components/DayList";
 import { Landing } from "./components/Landing";
-import { type Busy, Week } from "./components/Week";
 
 const NOTHING_MOVED: ReadonlySet<string> = new Set();
+
+let nextMessageId = 1;
+const msgId = (prefix: string): string => `${prefix}-${nextMessageId++}`;
 
 const messageOf = (error: unknown): string =>
   error instanceof Error ? error.message : "Something went wrong. Try again.";
 
 const isGone = (error: unknown): boolean => error instanceof ApiError && (error.status === 401 || error.status === 404);
+
+function titlesById(state: State): Record<string, string> {
+  const map: Record<string, string> = {};
+  for (const event of state.events) {
+    map[event.id] = event.title;
+  }
+  return map;
+}
+
+function initialMessages(state: State): ChatMessage[] {
+  const list: ChatMessage[] = [
+    {
+      id: msgId("agent"),
+      kind: "agent",
+      text: `I'm watching "${state.goal.title}". Run an agent check-in anytime — nothing changes until you approve.`,
+    },
+  ];
+  if (state.proposal) {
+    list.push({
+      id: msgId("proposal"),
+      kind: "proposal",
+      proposal: state.proposal,
+      status: "pending",
+      oldTitles: titlesById(state),
+    });
+  }
+  return list;
+}
 
 export function App() {
   const [state, setState] = useState<State | null>(null);
@@ -18,15 +49,16 @@ export function App() {
   const [starting, setStarting] = useState(false);
   const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
   const [movedIds, setMovedIds] = useState(NOTHING_MOVED);
-  const [sheetOpen, setSheetOpen] = useState(true);
   const [capped, setCapped] = useState(false);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [sessionKey, setSessionKey] = useState(0);
 
   const fail = useCallback((cause: unknown) => {
     if (isGone(cause)) {
       guest.clear();
       setState(null);
+      setMessages([]);
       setError("Your demo session ended. Tap Try it to start a new one.");
     } else {
       setError(messageOf(cause));
@@ -38,7 +70,10 @@ export function App() {
     setError(null);
     api
       .getState()
-      .then(setState)
+      .then((loaded) => {
+        setState(loaded);
+        setMessages(initialMessages(loaded));
+      })
       .catch(fail)
       .finally(() => setLoading(false));
   }, [fail]);
@@ -55,8 +90,29 @@ export function App() {
     } catch (cause) {
       fail(cause);
       if (cause instanceof ApiError && cause.status === 429) setCapped(true);
+      if (!isGone(cause) && (kind === "checkin" || kind === "decide")) {
+        setMessages((prev) => [
+          ...prev.map((m): ChatMessage => (m.kind === "agent" && m.thinking ? { ...m, thinking: false } : m)),
+          { id: msgId("error"), kind: "error", text: messageOf(cause) },
+        ]);
+      }
       // 409: the proposal changed under us, so show what the server has now.
-      if (cause instanceof ApiError && cause.status === 409) await api.getState().then(setState).catch(fail);
+      if (cause instanceof ApiError && cause.status === 409) {
+        await api
+          .getState()
+          .then((fresh) => {
+            setState(fresh);
+            setMessages((prev) =>
+              prev.map(
+                (m): ChatMessage =>
+                  m.kind === "proposal" && m.status === "pending" && m.proposal.id !== fresh.proposal?.id
+                    ? { ...m, status: "superseded" }
+                    : m,
+              ),
+            );
+          })
+          .catch(fail);
+      }
     } finally {
       setBusy(null);
     }
@@ -68,10 +124,11 @@ export function App() {
     try {
       const { guestId, ...next } = await api.tryIt();
       guest.set(guestId);
-      setMessage(null);
       setMovedIds(NOTHING_MOVED);
       setCapped(false);
       setState(next);
+      setMessages(initialMessages(next));
+      setSessionKey((k) => k + 1);
       window.scrollTo(0, 0);
     } catch (cause) {
       setError(messageOf(cause));
@@ -83,17 +140,36 @@ export function App() {
   const toggle = (id: string) =>
     run("toggle", async () => {
       setState(await api.toggle(id));
-      setMessage(null);
     });
 
   const checkIn = () =>
     run("checkin", async () => {
-      setMessage(null);
+      const thinkingId = msgId("agent");
       setMovedIds(NOTHING_MOVED);
+      setMessages((prev) => [
+        ...prev,
+        { id: thinkingId, kind: "agent", text: "Looking at your week...", thinking: true },
+      ]);
       const { message: reply, ...next } = await api.checkIn();
       setState(next);
-      setSheetOpen(true);
-      if (!next.proposal) setMessage(reply);
+      setMessages((prev) => {
+        const updated: ChatMessage[] = prev.map((m): ChatMessage => {
+          if (m.id === thinkingId && m.kind === "agent") return { ...m, thinking: false };
+          if (m.kind === "proposal" && m.status === "pending") return { ...m, status: "superseded" };
+          return m;
+        });
+        updated.push({ id: msgId("agent"), kind: "agent", text: reply });
+        if (next.proposal) {
+          updated.push({
+            id: msgId("proposal"),
+            kind: "proposal",
+            proposal: next.proposal,
+            status: "pending",
+            oldTitles: titlesById(next),
+          });
+        }
+        return updated;
+      });
     });
 
   const decide = (action: ProposalAction["action"]) =>
@@ -103,22 +179,46 @@ export function App() {
       const next = await api.decide(proposal.id, action);
       if (action === "reject") {
         setState(next);
-        setMessage("Okay, your week stays as it is.");
+        setMessages((prev) => [
+          ...prev.map((m): ChatMessage =>
+            m.kind === "proposal" && m.proposal.id === proposal.id ? { ...m, status: "rejected" } : m,
+          ),
+          { id: msgId("agent"), kind: "agent", text: "Okay, your week stays as it is." },
+        ]);
         return;
       }
-      // Close the sheet and bring the sessions into view first, so the slide is seen.
-      setSheetOpen(false);
+
       const first = proposal.changes[0]?.event_id;
       if (first) {
         document
           .querySelector(`[data-id="${CSS.escape(first)}"]`)
-          ?.scrollIntoView({ block: "start", behavior: reducedMotion() ? "auto" : "smooth" });
-        await new Promise((resolve) => setTimeout(resolve, 500));
+          ?.scrollIntoView({ block: "center", behavior: reducedMotion() ? "auto" : "smooth" });
+        if (!reducedMotion()) {
+          await new Promise((resolve) => setTimeout(resolve, 450));
+        }
       }
       setMovedIds(new Set(proposal.changes.map((c) => c.event_id)));
       setState(next);
-      setMessage("Done. Your week is rebuilt.");
+      setMessages((prev) => [
+        ...prev.map((m): ChatMessage =>
+          m.kind === "proposal" && m.proposal.id === proposal.id ? { ...m, status: "approved" } : m,
+        ),
+        { id: msgId("agent"), kind: "agent", text: "Done. Your week is rebuilt." },
+      ]);
     });
+
+  const sendMessage = (text: string) => {
+    const reply = state?.proposal
+      ? "You have a proposal ready above — tap Approve or Reject, or run another Agent check-in anytime."
+      : capped
+        ? "You've reached the check-in limit for this demo. Start a fresh demo below to run another check-in."
+        : "I rebuild schedules directly from your week. Tap Agent check-in below and I'll propose changes — nothing changes until you approve.";
+    setMessages((prev) => [
+      ...prev,
+      { id: msgId("user"), kind: "user", text },
+      { id: msgId("agent"), kind: "agent", text: reply },
+    ]);
+  };
 
   if (loading) {
     return (
@@ -149,20 +249,20 @@ export function App() {
   }
 
   return (
-    <Week
+    <Dashboard
+      key={sessionKey}
       state={state}
       busy={busy}
       error={error}
-      message={message}
       movedIds={movedIds}
-      sheetOpen={sheetOpen}
       capped={capped}
       starting={starting}
+      messages={messages}
       onRestart={tryIt}
       onToggle={toggle}
       onCheckIn={checkIn}
       onDecide={decide}
-      onSheet={setSheetOpen}
+      onSendMessage={sendMessage}
     />
   );
 }
