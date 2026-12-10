@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, time, timedelta
 from uuid import UUID
 
+import psycopg
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -14,6 +15,7 @@ from core import (
     TZ,
     MessageResponse,
     Owner,
+    ProposalAction,
     State,
     TryResponse,
     current_owner,
@@ -140,3 +142,28 @@ def checkin(owner: Owner = Depends(current_owner)) -> MessageResponse:
         raise HTTPException(502, "The agent could not finish. Please try again.") from None
     finish_run(run_id, message)
     return MessageResponse(message=message, **load_state(owner.goal_id).model_dump())
+
+
+@app.post("/api/proposals/{proposal_id}")
+def decide_proposal(
+    proposal_id: UUID, body: ProposalAction, owner: Owner = Depends(current_owner)
+) -> State:
+    with db.pool.connection() as conn:
+        found = conn.execute(
+            "select 1 from proposals where id = %s and goal_id = %s", (proposal_id, owner.goal_id)
+        ).fetchone()
+        if found is None:
+            raise HTTPException(404, "proposal not found")
+        if body.action == "approve":
+            try:
+                conn.execute("select approve_proposal(%s)", (proposal_id,))
+            except psycopg.errors.RaiseException:
+                raise HTTPException(409, "proposal is not pending") from None
+        else:
+            rejected = conn.execute(
+                "update proposals set status = 'rejected' where id = %s and status = 'pending' returning id",
+                (proposal_id,),
+            ).fetchone()
+            if rejected is None:
+                raise HTTPException(409, "proposal is not pending")
+    return load_state(owner.goal_id)
