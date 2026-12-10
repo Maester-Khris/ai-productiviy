@@ -48,15 +48,15 @@ export function ProposalSheet({ proposal, events, busy, error, onDecide, onClose
                 <div className="font-semibold">
                   {c.title}
                   {oldTitle && oldTitle !== c.title && (
-                    <span className="text-sm font-normal text-stone-500"> (was {oldTitle})</span>
+                    <span className="text-sm font-normal text-stone-600"> (was {oldTitle})</span>
                   )}
                 </div>
-                <div className="text-sm">
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
                   <span className="sr-only">From </span>
-                  <s className="text-stone-500">{dayAndTime(c.from)}</s>
-                  <span aria-hidden="true"> → </span>
+                  <s className="rounded-lg bg-stone-100 px-2 py-1 text-stone-600">{dayAndTime(c.from)}</s>
+                  <span aria-hidden="true">→</span>
                   <span className="sr-only"> to </span>
-                  <strong className="text-agent">{dayAndTime(c.to)}</strong>
+                  <strong className="rounded-lg bg-agent px-2 py-1 text-white">{dayAndTime(c.to)}</strong>
                 </div>
               </li>
             );
@@ -69,6 +69,7 @@ export function ProposalSheet({ proposal, events, busy, error, onDecide, onClose
             {error}
           </p>
         )}
+        <p className="mb-2 text-center text-sm text-stone-600">Nothing changes until you approve.</p>
         <div className="flex gap-3">
           <button
             type="button"
